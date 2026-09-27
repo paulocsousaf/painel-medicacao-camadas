@@ -15,4 +15,8 @@ router.post("/", (req, res) => {
   controller.prescribe(req, res);
 });
 
+router.delete('/:id', (req, res) =>{
+  controller.suspend(req, res)
+})
+
 export default router;

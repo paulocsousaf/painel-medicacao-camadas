@@ -62,8 +62,14 @@ function create(data: createMedication) {
   }
 }
 
+function deleteMedication(id: number): boolean{
+  const result = db.prepare(`DELETE FROM medication_orders WHERE id = ?`).run(id);
+  return result.changes > 0;
+}
+
 export default {
   findAll,
   findById,
   create,
+  deleteMedication
 };

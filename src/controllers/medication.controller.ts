@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import medicationService from "../services/medication.service";
+import { errorMonitor } from "stream";
 
 // Funções Validadoras
 
@@ -86,8 +87,37 @@ function prescribe(req: Request, res: Response) {
   res.status(201).json(created);
 }
 
+function suspend(req: Request, res: Response){
+  try {
+    const id = req.params.id;
+
+    if (typeof id !== "string") {
+      return res.status(400).json({ error: "id inválido" });
+    }
+
+    const numericId = Number(id);
+
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+      return res.status(400).json({ error: "id inválido" });
+    }
+
+    const wasDeleted = medicationService.deleteMedication(numericId);
+
+    if(!wasDeleted){
+      return res.status(404).json({error: "Prescrição não encontrada"})
+    }
+
+    return res.status(204).end()
+  }catch(error){
+    console.error(error)
+    return res.status(500).json({error: "Erro interno do servidor"})
+  }
+}
+
+
 export default {
   getAll,
   getById,
   prescribe,
+  suspend
 };
