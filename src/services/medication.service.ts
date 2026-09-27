@@ -1,5 +1,5 @@
 import { db } from "../database";
-import { medicationRow } from "../types/medications.types";
+import { medicationRow, createMedication } from "../types/medications.types";
 
 function toMedicationJson(row: medicationRow) {
   return {
@@ -23,15 +23,47 @@ function findAll() {
 }
 
 function findById(id: number) {
-  const medicationOrder = db.prepare(`SELECT * FROM medication_orders WHERE id = ?`).get(id) as medicationRow | undefined
-	
-	if(!medicationOrder){
-		return null
-	}
-	return toMedicationJson(medicationOrder)
+  const medicationOrder = db
+    .prepare(`SELECT * FROM medication_orders WHERE id = ?`)
+    .get(id) as medicationRow | undefined;
+
+  if (!medicationOrder) {
+    return null;
+  }
+  return toMedicationJson(medicationOrder);
+}
+
+function create(data: createMedication) {
+  try {
+    const { patientName, medicationName, dosage, route, scheduledAt, notes } = data;
+    const notesIsBlank = typeof notes !== "string" || notes.trim() === "";
+
+    // adicionar ao banco
+    const result = db
+      .prepare(
+        `INSERT INTO medication_orders (patient_name, medication_name, dosage, route, scheduled_at, notes) VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        patientName.trim(),
+        medicationName.trim(),
+        dosage.trim(),
+        route.trim(),
+        scheduledAt,
+        notesIsBlank ? null : notes,
+      );
+
+    // resgatar registro
+    const created = db
+      .prepare(`SELECT * FROM medication_orders WHERE id = ?`)
+      .get(result.lastInsertRowid);
+    return toMedicationJson(created as medicationRow);
+  } catch (error) {
+    throw new Error("Error ao criar registro");
+  }
 }
 
 export default {
-	findAll,
-	findById,
-}
+  findAll,
+  findById,
+  create,
+};
