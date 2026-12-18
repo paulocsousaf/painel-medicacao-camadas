@@ -59,3 +59,15 @@ DELETE {{host}}/api/medications/9999
 
 ### 10. Confirmar que sumiu da lista
 GET {{host}}/api/medications
+
+### 11. FALHA PROPOSITAL (Zod): múltiplos campos inválidos -> esperado 400 com details
+POST {{host}}/api/medications
+Content-Type: application/json
+
+{
+  "patientName": "",
+  "medicationName": "Amoxicilina",
+  "dosage": "",
+  "route": "Sublingual",
+  "scheduledAt": "10/09/2026"
+}

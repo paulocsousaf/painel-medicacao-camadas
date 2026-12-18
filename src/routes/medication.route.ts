@@ -1,5 +1,7 @@
 import { Router } from "express";
 import controller from "../controllers/medication.controller";
+import { validate } from "../middlewares/validate";
+import { createMedicationSchema } from "../validation/medications.schemas";
 
 const router = Router();
 
@@ -11,7 +13,7 @@ router.get("/:id", (req, res) => {
   controller.getById(req, res);
 });
 
-router.post("/", (req, res) => {
+router.post("/", validate(createMedicationSchema), (req, res) => {
   controller.prescribe(req, res);
 });
 
