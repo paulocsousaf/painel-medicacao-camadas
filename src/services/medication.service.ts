@@ -11,6 +11,7 @@ function toMedicationJson(row: medicationRow) {
     route: row.route,
     scheduledAt: row.scheduled_at,
     notes: row.notes,
+    photoUrl: row.photo_url,
   };
 }
 
@@ -67,9 +68,26 @@ function deleteMedication(id: number) {
   }
 }
 
+function updatePhoto(id: number, photoUrl: string) {
+  const result = db
+    .prepare(`UPDATE medication_orders SET photo_url = ? WHERE id = ?`)
+    .run(photoUrl, id);
+
+  if (result.changes === 0) {
+    throw new NotFoundError("Prescrição não encontrada");
+  }
+
+  const updated = db
+    .prepare(`SELECT * FROM medication_orders WHERE id = ?`)
+    .get(id) as medicationRow;
+
+  return toMedicationJson(updated);
+}
+
 export default {
   findAll,
   findById,
   create,
   deleteMedication,
+  updatePhoto,
 };

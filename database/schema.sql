@@ -12,5 +12,6 @@ CREATE TABLE medication_orders (
   dosage         TEXT    NOT NULL,
   route          TEXT    NOT NULL,            -- "Oral", "Intravenosa", "Intramuscular"
   scheduled_at   TEXT    NOT NULL,             -- ISO 8601: AAAA-MM-DDTHH:MM
-  notes          TEXT                          -- observacoes, opcional
+  notes          TEXT,                         -- observacoes, opcional
+  photo_url      TEXT                          -- caminho da foto enviada, opcional
 );

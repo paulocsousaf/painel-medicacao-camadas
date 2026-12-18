@@ -71,3 +71,56 @@ Content-Type: application/json
   "route": "Sublingual",
   "scheduledAt": "10/09/2026"
 }
+
+### 12. Upload de foto com sucesso -> esperado 200 com photoUrl
+### Aponte para uma imagem .jpg ou .png local válida (<= 2MB)
+POST {{host}}/api/medications/1/photo
+Content-Type: multipart/form-data; boundary=----BoundaryPhoto
+
+------BoundaryPhoto
+Content-Disposition: form-data; name="photo"; filename="exemplo.jpg"
+Content-Type: image/jpeg
+
+< ./exemplo.jpg
+------BoundaryPhoto--
+
+### 13. FALHA PROPOSITAL (Upload): registro inexistente -> esperado 404
+POST {{host}}/api/medications/9999/photo
+Content-Type: multipart/form-data; boundary=----BoundaryPhoto
+
+------BoundaryPhoto
+Content-Disposition: form-data; name="photo"; filename="exemplo.jpg"
+Content-Type: image/jpeg
+
+< ./exemplo.jpg
+------BoundaryPhoto--
+
+### 14. FALHA PROPOSITAL (Upload): requisição sem arquivo -> esperado 422
+POST {{host}}/api/medications/1/photo
+Content-Type: multipart/form-data; boundary=----BoundaryEmpty
+
+------BoundaryEmpty--
+
+### 15. FALHA PROPOSITAL (Upload): arquivo maior que 2MB -> esperado 413
+### Aponte para uma imagem local maior que 2MB
+POST {{host}}/api/medications/1/photo
+Content-Type: multipart/form-data; boundary=----BoundaryLarge
+
+------BoundaryLarge
+Content-Disposition: form-data; name="photo"; filename="grande.jpg"
+Content-Type: image/jpeg
+
+< ./grande.jpg
+------BoundaryLarge--
+
+### 16. FALHA PROPOSITAL (Upload): arquivo .txt renomeado para .jpg -> esperado 400
+### Renomeie um arquivo .txt para falso.jpg e tente enviar
+POST {{host}}/api/medications/1/photo
+Content-Type: multipart/form-data; boundary=----BoundaryFake
+
+------BoundaryFake
+Content-Disposition: form-data; name="photo"; filename="falso.jpg"
+Content-Type: image/jpeg
+
+< ./falso.jpg
+------BoundaryFake--

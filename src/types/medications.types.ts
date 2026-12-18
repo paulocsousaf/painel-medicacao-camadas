@@ -6,6 +6,7 @@ export type medicationRow = {
   route: string;
   scheduled_at: string;
   notes: string | null;
+  photo_url: string | null;
 };
 
 export type createMedication = {
