@@ -5,9 +5,33 @@
  * evento -> ação -> estado -> render -> tela.
  * ============================================================
  */
-import {listMedications, createMedication, getMedication, removeMedication} from "./api.js";
-import { subscribe, getState, setMedications, setError, addMedication, selectMedication, clearSelection, setDetailMedication, removeMedicationFromState} from "./state.js";
-import { renderCounter, renderLoading, renderError, renderMedicationList, renderDetail} from "./render.js";
+import {
+  listMedications,
+  createMedication,
+  getMedication,
+  removeMedication,
+  uploadMedicationPhoto,
+} from "./api.js";
+import {
+  subscribe,
+  getState,
+  setMedications,
+  setError,
+  addMedication,
+  selectMedication,
+  clearSelection,
+  setDetailMedication,
+  updateMedicationInState,
+  removeMedicationFromState,
+} from "./state.js";
+import {
+  renderCounter,
+  renderLoading,
+  renderError,
+  renderMedicationList,
+  renderDetail,
+} from "./render.js";
+import { renderApiError } from "./errors.js";
 
 const medicationListElement = document.querySelector("#medication-list");
 const resultCounterElement = document.querySelector("#result-counter");
@@ -68,7 +92,7 @@ saveButton.addEventListener("click", async () =>{
     notesInput.value = ""
 
   }catch(erro){
-    setFeedback(`Erro: ${erro.message}`, "error")
+    setFeedback(renderApiError(erro.body), "error")
   }
   // habilita o botão novamente
   saveButton.disabled = false
@@ -76,7 +100,16 @@ saveButton.addEventListener("click", async () =>{
 
 function setFeedback(mensage, label){
   formFeedbackElement.textContent = mensage
-  formFeedbackElement.className = `med-form__feedback--${label}`
+  formFeedbackElement.className = `med-form__feedback med-form__feedback--${label}`
+}
+
+let previewObjectUrl = null;
+
+function revokePreviewUrl() {
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
 }
 
 medicationListElement.addEventListener("click", async (event)=>{
@@ -87,30 +120,90 @@ medicationListElement.addEventListener("click", async (event)=>{
 })
 
 async function openDetail(id){
- selectMedication()
+  revokePreviewUrl()
+  selectMedication()
   try{
     const response = await getMedication(id)
     setDetailMedication(response)
    
   }catch(error){
-    setError(error.message)
+    setError(renderApiError(error.body))
     console.error(error.message)
   }
 
 }
 
-detailPanelElement.addEventListener("click", (event)=>{
-  if(event.target.closest("#close-detail-button")){
-    clearSelection()
-  }
-})
+detailPanelElement.addEventListener("change", (event) => {
+  if (event.target.id !== "photo-input") return;
 
-detailPanelElement.addEventListener("click", async (event) =>{
+  const file = event.target.files?.[0];
+  const previewElement = detailPanelElement.querySelector("#photo-preview");
+  const feedbackElement = detailPanelElement.querySelector("#photo-feedback");
+
+  revokePreviewUrl();
+  if (feedbackElement) {
+    feedbackElement.textContent = "";
+    feedbackElement.className = "med-form__feedback";
+  }
+
+  if (!file || !previewElement) {
+    if (previewElement) {
+      previewElement.hidden = true;
+      previewElement.removeAttribute("src");
+    }
+    return;
+  }
+
+  previewObjectUrl = URL.createObjectURL(file);
+  previewElement.src = previewObjectUrl;
+  previewElement.hidden = false;
+});
+
+detailPanelElement.addEventListener("click", async (event)=>{
+  if(event.target.closest("#close-detail-button")){
+    revokePreviewUrl()
+    clearSelection()
+    return
+  }
+
+  if(event.target.id === "upload-photo-button"){
+    const uploadButton = event.target;
+    const photoInput = detailPanelElement.querySelector("#photo-input");
+    const feedbackElement = detailPanelElement.querySelector("#photo-feedback");
+    const file = photoInput?.files?.[0];
+    const medicationId = Number(detailPanelElement.dataset.medicationId);
+
+    uploadButton.disabled = true;
+    try {
+      const updated = await uploadMedicationPhoto(medicationId, file);
+      revokePreviewUrl();
+      updateMedicationInState(updated);
+      const updatedFeedback = detailPanelElement.querySelector("#photo-feedback");
+      if (updatedFeedback) {
+        updatedFeedback.textContent = "Foto enviada com sucesso.";
+        updatedFeedback.className = "med-form__feedback med-form__feedback--success";
+      }
+    } catch (error) {
+      if (feedbackElement) {
+        feedbackElement.textContent = renderApiError(error.body);
+        feedbackElement.className = "med-form__feedback med-form__feedback--error";
+      }
+    } finally {
+      uploadButton.disabled = false;
+    }
+    return
+  }
+
   if(event.target.id === 'remove-button'){
-    // confirmar suspensão
-    if(confirm("Tem certeza que deseja suspender esta medicação?"))
-      await removeMedication(detailPanelElement.dataset.medicationId)
-      removeMedicationFromState(detailPanelElement.dataset.medicationId)
+    if(confirm("Tem certeza que deseja suspender esta medicação?")) {
+      try {
+        await removeMedication(detailPanelElement.dataset.medicationId)
+        revokePreviewUrl()
+        removeMedicationFromState(detailPanelElement.dataset.medicationId)
+      } catch (error) {
+        setError(renderApiError(error.body))
+      }
+    }
   }
 })
 

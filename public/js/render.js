@@ -64,10 +64,29 @@ export function renderDetail(state, container){
   const medication = state.selectedMedicationData
 
   container.hidden = false
+  const photoBlock = !state.isLoadingDetail && medication?.photoUrl
+    ? `<div class="mt-3">
+         <p class="form-label mb-1">Foto cadastrada</p>
+         <img src="${escapeHtml(medication.photoUrl)}" alt="Foto da prescrição" class="detail-photo" />
+       </div>`
+    : ""
+
+  const uploadBlock = !state.isLoadingDetail
+    ? `<div class="detail-photo-section mt-3">
+         <label class="form-label" for="photo-input">Enviar foto da prescrição (JPEG ou PNG, até 2MB)</label>
+         <div class="d-flex flex-wrap gap-2 align-items-center">
+           <input id="photo-input" class="form-control form-control-sm" type="file" accept="image/jpeg,image/png" />
+           <button id="upload-photo-button" class="btn btn-primary btn-sm" type="button">Enviar foto</button>
+         </div>
+         <img id="photo-preview" class="detail-photo mt-2" alt="Preview local da foto" hidden />
+         <p id="photo-feedback" class="med-form__feedback" role="alert"></p>
+       </div>`
+    : ""
+
   const body = state.isLoadingDetail ? `<div class="empty-state"><p class="m-0">Carregando Prontuário</p></div>`
                 : `<h2 class="detail-panel__title">${escapeHtml(medication.patientName)}</h2>
     
-                    <table class="table table-bordered mt-3"">
+                    <table class="table table-bordered mt-3">
                       <tr>
                         <th>Medicamento</th>
                         <th>Dose</th>
@@ -84,7 +103,8 @@ export function renderDetail(state, container){
                       </tr>
                     </table>
                     <p class="detail-notes">${escapeHtml(medication.notes ?? "Sem observação")}</p>
-                    
+                    ${photoBlock}
+                    ${uploadBlock}
                   `
   if(state.isLoadingDetail === false){
     container.dataset.medicationId = medication.id
@@ -93,13 +113,15 @@ export function renderDetail(state, container){
       <div class="detail-panel__header">
    
        ${body}
-     <button id="remove-button" class="btn btn-outline-danger btn-sm" type="button">
-        Suspender
-      </button>
+     <div class="mt-3 d-flex gap-2">
+       <button id="remove-button" class="btn btn-outline-danger btn-sm" type="button">
+          Suspender
+        </button>
 
-      <button id="close-detail-button" class="btn btn-outline-secondary btn-sm" type="button">
-        Fechar
-      </button>
+        <button id="close-detail-button" class="btn btn-outline-secondary btn-sm" type="button">
+          Fechar
+        </button>
+      </div>
     </div>`
 
 }

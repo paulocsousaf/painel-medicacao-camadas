@@ -74,6 +74,16 @@ export function setDetailError(message) {
   notify();
 }
 
+export function updateMedicationInState(updated) {
+  state.medications = state.medications.map((med) =>
+    med.id === updated.id ? updated : med,
+  );
+  if (state.selectedMedicationData?.id === updated.id) {
+    state.selectedMedicationData = updated;
+  }
+  notify();
+}
+
 export function removeMedicationFromState(id){
   state.medications = state.medications.filter((med) => med.id != id)
   state.isSelected = false;
