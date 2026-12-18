@@ -1,4 +1,5 @@
 import { db } from "../database";
+import { NotFoundError } from "../errors/HttpError";
 import { medicationRow, createMedication } from "../types/medications.types";
 
 function toMedicationJson(row: medicationRow) {
@@ -28,48 +29,47 @@ function findById(id: number) {
     .get(id) as medicationRow | undefined;
 
   if (!medicationOrder) {
-    return null;
+    throw new NotFoundError("Prescrição não encontrada");
   }
   return toMedicationJson(medicationOrder);
 }
 
 function create(data: createMedication) {
-  try {
-    const { patientName, medicationName, dosage, route, scheduledAt, notes } = data;
-    const notesIsBlank = typeof notes !== "string" || notes.trim() === "";
+  const { patientName, medicationName, dosage, route, scheduledAt, notes } = data;
+  const notesIsBlank = typeof notes !== "string" || notes.trim() === "";
 
-    // adicionar ao banco
-    const result = db
-      .prepare(
-        `INSERT INTO medication_orders (patient_name, medication_name, dosage, route, scheduled_at, notes) VALUES (?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        patientName.trim(),
-        medicationName.trim(),
-        dosage.trim(),
-        route.trim(),
-        scheduledAt,
-        notesIsBlank ? null : notes,
-      );
+  // adicionar ao banco
+  const result = db
+    .prepare(
+      `INSERT INTO medication_orders (patient_name, medication_name, dosage, route, scheduled_at, notes) VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      patientName.trim(),
+      medicationName.trim(),
+      dosage.trim(),
+      route.trim(),
+      scheduledAt,
+      notesIsBlank ? null : notes,
+    );
 
-    // resgatar registro
-    const created = db
-      .prepare(`SELECT * FROM medication_orders WHERE id = ?`)
-      .get(result.lastInsertRowid);
-    return toMedicationJson(created as medicationRow);
-  } catch (error) {
-    throw new Error("Error ao criar registro");
-  }
+  // resgatar registro
+  const created = db
+    .prepare(`SELECT * FROM medication_orders WHERE id = ?`)
+    .get(result.lastInsertRowid);
+  return toMedicationJson(created as medicationRow);
 }
 
-function deleteMedication(id: number): boolean{
+function deleteMedication(id: number) {
   const result = db.prepare(`DELETE FROM medication_orders WHERE id = ?`).run(id);
-  return result.changes > 0;
+
+  if (result.changes === 0) {
+    throw new NotFoundError("Prescrição não encontrada");
+  }
 }
 
 export default {
   findAll,
   findById,
   create,
-  deleteMedication
+  deleteMedication,
 };

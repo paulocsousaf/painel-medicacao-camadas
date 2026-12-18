@@ -1,5 +1,7 @@
 import express from 'express'
-import medicationsRoutes  from "./routes/medication.route"
+import medicationsRoutes from "./routes/medication.route"
+import { errorHandler } from "./middlewares/errorHandler"
+
 const app = express();
 const PORT = 3000;
 
@@ -11,6 +13,9 @@ app.get("/api/health", (_request, response) => {
 });
 // Medications Routes
 app.use("/api/medications", medicationsRoutes)
+
+// Tratamento centralizado de erros (sempre por último)
+app.use(errorHandler);
 
 // Inicializa o servidor 
 app.listen(PORT, () => {

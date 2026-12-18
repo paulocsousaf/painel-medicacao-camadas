@@ -1,5 +1,6 @@
 node_modules/
 database/*.db
 database/*.db-journal
+uploads/
 .DS_Store
 .vscode/

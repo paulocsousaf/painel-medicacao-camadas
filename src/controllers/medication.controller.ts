@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import medicationService from "../services/medication.service";
-import { errorMonitor } from "stream";
+import { BadRequestError } from "../errors/HttpError";
 
 // Funções Validadoras
 
@@ -34,90 +34,54 @@ function validateInput(body: any) {
   return null;
 }
 
+function parseId(id: unknown): number {
+  if (typeof id !== "string") {
+    throw new BadRequestError("id inválido");
+  }
+
+  const numericId = Number(id);
+
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    throw new BadRequestError("id inválido");
+  }
+
+  return numericId;
+}
+
 // funções controller:
 
-function getAll(req: Request, res: Response) {
-  try {
-    const medicationsOrder = medicationService.findAll();
-    res.status(200).json(medicationsOrder);
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: "Erro interno do Servidor" });
-  }
+function getAll(_req: Request, res: Response) {
+  const medicationsOrder = medicationService.findAll();
+  return res.status(200).json(medicationsOrder);
 }
 
 function getById(req: Request, res: Response) {
-  try {
-    const id = req.params.id;
-
-    if (typeof id !== "string") {
-      return res.status(400).json({ error: "id inválido" });
-    }
-
-    const numericId = Number(id);
-
-    if (!Number.isInteger(numericId) || numericId <= 0) {
-      return res.status(400).json({ error: "id inválido" });
-    }
-
-    const medication = medicationService.findById(numericId);
-
-    if (!medication) {
-      return res.status(404).json({ error: "Receita não encontrada" });
-    }
-
-    return res.status(200).json(medication);
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: "Error interno do Servidor" });
-  }
+  const numericId = parseId(req.params.id);
+  const medication = medicationService.findById(numericId);
+  return res.status(200).json(medication);
 }
 
 function prescribe(req: Request, res: Response) {
   const medication = req.body;
-
   const problem = validateInput(medication);
 
   if (problem) {
-    return res.status(400).json({ error: problem });
+    throw new BadRequestError(problem);
   }
 
   const created = medicationService.create(medication);
-
-  res.status(201).json(created);
+  return res.status(201).json(created);
 }
 
-function suspend(req: Request, res: Response){
-  try {
-    const id = req.params.id;
-
-    if (typeof id !== "string") {
-      return res.status(400).json({ error: "id inválido" });
-    }
-
-    const numericId = Number(id);
-
-    if (!Number.isInteger(numericId) || numericId <= 0) {
-      return res.status(400).json({ error: "id inválido" });
-    }
-
-    const wasDeleted = medicationService.deleteMedication(numericId);
-
-    if(!wasDeleted){
-      return res.status(404).json({error: "Prescrição não encontrada"})
-    }
-
-    return res.status(204).end()
-  }catch(error){
-    console.error(error)
-    return res.status(500).json({error: "Erro interno do servidor"})
-  }
+function suspend(req: Request, res: Response) {
+  const numericId = parseId(req.params.id);
+  medicationService.deleteMedication(numericId);
+  return res.status(204).end();
 }
-
 
 export default {
   getAll,
   getById,
   prescribe,
-  suspend
+  suspend,
 };
